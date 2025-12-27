@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>জাগো বাংলা - Voice Cloning</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ জাগো বাংলা Voice Clone</h1>
+            <p class="subtitle">বাংলা ভয়েস ক্লোনিং সিস্টেম</p>
+        </header>
+
+        <!-- Voice Cloning Status Banner (added by JS) -->
+        <div id="cloning-status-container"></div>
+
+        <main>
+            <!-- Step 1: Record/Upload Voice -->
+            <section class="card" id="step1">
+                <h2>📤 ধাপ ১: আপনার কণ্ঠ আপলোড করুন</h2>
+                <p>কমপক্ষে ৫-১০ সেকেন্ডের অডিও রেকর্ড বা আপলোড করুন</p>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">🎤</div>
+                    <p>ফাইল টেনে আনুন বা ক্লিক করুন</p>
+                    <input type="file" id="audioFile" accept="audio/*" multiple>
+                </div>
+                
+                <div class="recorder">
+                    <button id="recordBtn" class="btn btn-record">
+                        <span id="recordIcon">🔴</span>
+                        <span id="recordText">রেকর্ড শুরু</span>
+                    </button>
+                    <span id="recordTime" class="record-time">00:00</span>
+                </div>
+                
+                <div id="uploadedFiles" class="file-list"></div>
+                
+                <div class="voice-name-input">
+                    <label for="voiceName">ভয়েস নাম:</label>
+                    <input type="text" id="voiceName" placeholder="যেমন: আমার কণ্ঠ">
+                </div>
+                
+                <button id="registerBtn" class="btn btn-primary" disabled>
+                    🔄 ভয়েস রেজিস্টার করুন
+                </button>
+            </section>
+
+            <!-- Step 2: Voice Status -->
+            <section class="card" id="step2" style="display: none;">
+                <h2>✅ ভয়েস রেজিস্টার সম্পন্ন</h2>
+                <div class="voice-info">
+                    <p><strong>ভয়েস ID:</strong> <span id="voiceId"></span></p>
+                    <p><strong>নাম:</strong> <span id="registeredName"></span></p>
+                </div>
+            </section>
+
+            <!-- Step 3: Generate Speech -->
+            <section class="card" id="step3">
+                <h2>🗣️ ধাপ ২: বাংলা টেক্সট থেকে স্পিচ তৈরি করুন</h2>
+                
+                <div class="voice-select">
+                    <label for="voiceSelect">ভয়েস নির্বাচন:</label>
+                    <select id="voiceSelect">
+                        <option value="">-- ভয়েস নির্বাচন করুন --</option>
+                        <option value="edge-female">Edge TTS - মহিলা (নবনীতা)</option>
+                        <option value="edge-male">Edge TTS - পুরুষ (প্রদীপ)</option>
+                    </select>
+                </div>
+                
+                <div class="text-input">
+                    <label for="banglaText">বাংলা টেক্সট লিখুন:</label>
+                    <textarea id="banglaText" rows="4" placeholder="আমি বাংলায় কথা বলতে পারি।"></textarea>
+                </div>
+                
+                <div class="options">
+                    <label>
+                        <span>স্পিড:</span>
+                        <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+                        <span id="speedValue">1.0x</span>
+                    </label>
+                </div>
+                
+                <button id="synthesizeBtn" class="btn btn-primary">
+                    🔊 স্পিচ তৈরি করুন
+                </button>
+                
+                <div id="loading" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>অপেক্ষা করুন...</p>
+                </div>
+            </section>
+
+            <!-- Audio Player -->
+            <section class="card" id="playerSection" style="display: none;">
+                <h2>🎧 জেনারেটেড অডিও</h2>
+                <audio id="audioPlayer" controls></audio>
+                <div class="audio-actions">
+                    <button id="downloadBtn" class="btn btn-secondary">
+                        ⬇️ ডাউনলোড
+                    </button>
+                    <button id="newSynthBtn" class="btn btn-secondary">
+                        🔄 নতুন তৈরি করুন
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>জাগো বাংলা Voice Clone System © 2025</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+# Model configuration for Jago Bangla Voice Cloning
+# All hyperparameters are optimized for Bangla TTS
+
+# ==================== Audio Processing ====================
+audio:
+  sample_rate: 22050
+  speaker_encoder_sr: 16000
+  n_fft: 1024
+  hop_length: 256
+  win_length: 1024
+  n_mels: 80
+  mel_fmin: 0.0
+  mel_fmax: 8000.0
+  
+  # Preprocessing
+  trim_silence: true
+  silence_threshold_db: -40
+  min_silence_duration_ms: 100
+  normalize_loudness: true
+  target_lufs: -23.0
+  
+  # Noise reduction
+  denoise: true
+  denoise_stationary: true
+  denoise_prop_decrease: 0.75
+
+# ==================== Speaker Encoder (ECAPA-TDNN) ====================
+speaker_encoder:
+  model: "speechbrain/spkrec-ecapa-voxceleb"
+  embedding_dim: 192
+  min_audio_seconds: 3.0
+  max_audio_seconds: 30.0
+  
+  # Aggregation for multiple utterances
+  aggregation: "mean"  # mean, median, attention
+  min_utterances: 3
+  max_utterances: 20
+  
+  # Similarity threshold for voice verification
+  similarity_threshold: 0.75
+
+# ==================== VITS Model ====================
+vits:
+  # Architecture
+  inter_channels: 192
+  hidden_channels: 192
+  filter_channels: 768
+  n_heads: 2
+  n_layers: 6
+  kernel_size: 3
+  p_dropout: 0.1
+  
+  # Duration predictor
+  use_sdp: true  # Stochastic Duration Predictor
+  sdp_ratio: 0.0  # 0.0 = deterministic, 1.0 = fully stochastic
+  
+  # Flow
+  n_flow_layers: 4
+  
+  # Decoder
+  resblock: "1"  # "1" or "2"
+  resblock_kernel_sizes: [3, 7, 11]
+  resblock_dilation_sizes: [[1, 3, 5], [1, 3, 5], [1, 3, 5]]
+  upsample_rates: [8, 8, 2, 2]
+  upsample_initial_channel: 512
+  upsample_kernel_sizes: [16, 16, 4, 4]
+  
+  # Speaker embedding
+  n_speakers: 0  # 0 for single-speaker, >0 for multi-speaker
+  gin_channels: 256  # Speaker embedding projection
+  use_external_speaker_embedding: true
+  external_speaker_embedding_dim: 192  # ECAPA dimension
+  
+  # Bangla-specific
+  num_phonemes: 85  # Bangla phoneme inventory size
+  phoneme_embedding_dim: 192
+
+# ==================== HiFi-GAN Vocoder ====================
+hifigan:
+  resblock: "1"
+  upsample_rates: [8, 8, 2, 2]
+  upsample_kernel_sizes: [16, 16, 4, 4]
+  upsample_initial_channel: 512
+  resblock_kernel_sizes: [3, 7, 11]
+  resblock_dilation_sizes: [[1, 3, 5], [1, 3, 5], [1, 3, 5]]
+  
+  # Multi-period discriminator
+  mpd_periods: [2, 3, 5, 7, 11]
+  
+  # Multi-scale discriminator
+  msd_use_spectral_norm: false
+
+# ==================== XTTS v2 (Alternative) ====================
+xtts:
+  model_name: "tts_models/multilingual/multi-dataset/xtts_v2"
+  language: "bn"  # Bangla
+  
+  # Generation parameters
+  temperature: 0.7
+  length_penalty: 1.0
+  repetition_penalty: 10.0
+  top_k: 50
+  top_p: 0.85
+  
+  # Speaker conditioning
+  gpt_cond_len: 30  # Seconds of reference audio for GPT conditioning
+  gpt_cond_chunk_len: 6  # Chunk length for processing
+  
+  # Streaming
+  enable_streaming: false
+  stream_chunk_size: 20
+
+# ==================== Training ====================
+training:
+  # Optimizer
+  optimizer: "AdamW"
+  learning_rate: 2e-4
+  betas: [0.8, 0.99]
+  weight_decay: 0.01
+  eps: 1e-9
+  
+  # Scheduler
+  scheduler: "exponential"
+  lr_decay: 0.999875
+  warmup_steps: 4000
+  
+  # Training loop
+  batch_size: 16
+  max_epochs: 1000
+  gradient_accumulation_steps: 1
+  gradient_clip_val: 5.0
+  
+  # Mixed precision
+  use_amp: true
+  amp_dtype: "float16"  # float16 or bfloat16
+  
+  # Checkpointing
+  save_every_n_epochs: 10
+  keep_last_n_checkpoints: 5
+  
+  # Validation
+  val_check_interval: 1000
+  num_val_samples: 8
+  
+  # Loss weights (VITS)
+  loss_weights:
+    mel: 45.0
+    kl: 1.0
+    duration: 1.0
+    feature_matching: 2.0
+    discriminator: 1.0
+
+# ==================== Fine-tuning ====================
+finetuning:
+  # Speaker adaptation
+  mode: "speaker_adaptation"  # speaker_adaptation, full_finetune
+  epochs: 50
+  learning_rate: 1e-5
+  
+  # Layer freezing
+  freeze_encoder: true
+  freeze_duration_predictor: false
+  freeze_flow: false
+  unfreeze_last_n_layers: 2
+  
+  # Data augmentation
+  augmentation:
+    enable: true
+    speed_perturb: [0.9, 1.0, 1.1]
+    pitch_shift_semitones: [-1, 0, 1]
+    add_noise: false
+  
+  # Early stopping
+  early_stopping:
+    enable: true
+    patience: 10
+    min_delta: 0.001
+    monitor: "val_loss"
+
+# ==================== Inference ====================
+inference:
+  # Performance
+  use_torch_compile: true
+  torch_compile_mode: "reduce-overhead"  # default, reduce-overhead, max-autotune
+  use_flash_attention: true
+  
+  # Batching
+  max_batch_size: 8
+  dynamic_batching: true
+  
+  # Caching
+  cache_speaker_embeddings: true
+  cache_phoneme_sequences: true
+  cache_ttl_seconds: 3600
+  
+  # Post-processing
+  apply_denoising: false
+  apply_loudness_normalization: true
+  fade_in_ms: 10
+  fade_out_ms: 50
+
+# ==================== Bangla Text Processing ====================
+bangla:
+  # Unicode normalization
+  normalize_unicode: true
+  unicode_form: "NFC"
+  
+  # Phoneme set
+  phoneme_set: "ipa_bangla"  # ipa_bangla, espeak_bn, custom
+  
+  # Text normalization rules
+  normalization:
+    expand_abbreviations: true
+    normalize_numbers: true
+    normalize_currency: true
+    normalize_dates: true
+    normalize_times: true
+    remove_extra_whitespace: true
+    
+  # Grapheme-to-phoneme
+  g2p:
+    handle_inherent_vowel: true
+    schwa_deletion: true
+    handle_conjuncts: true
+    handle_chandrabindu: true
+    handle_visarga: true
+    
+  # Mixed language handling
+  mixed_language:
+    enable: true
+    english_transliteration: true
+    english_pronunciation: "bangla_phonemes"  # Keep English words in Bangla phonemes
+    
+  # Punctuation mapping
+  punctuation:
+    dari: "|"  # Bangla dari (।) to pause
+    comma: ","
+    question: "?"
+    exclamation: "!"
+
+# ==================== Dataset ====================
+dataset:
+  # Minimum requirements
+  min_total_duration_hours: 1.0
+  min_utterances: 100
+  
+  # Recommended for quality
+  recommended_duration_hours: 10.0
+  recommended_utterances: 1000
+  
+  # Audio constraints
+  min_utterance_duration: 1.0
+  max_utterance_duration: 15.0
+  
+  # Text constraints
+  min_text_length: 5
+  max_text_length: 500
+  
+  # Validation split
+  val_ratio: 0.05
+  test_ratio: 0.02
+
+# ==================== Watermarking ====================
+watermark:
+  enable: true
+  method: "spectral"  # spectral, lsb, neural
+  strength: 0.01
+  
+  # Payload
+  include_timestamp: true
+  include_model_id: true
+  include_user_hash: true
